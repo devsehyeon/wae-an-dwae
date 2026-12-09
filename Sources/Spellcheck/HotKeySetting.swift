@@ -7,7 +7,7 @@ struct HotKeySetting: Equatable {
     let keyCode: Int
     let modifiers: Int // Carbon mask: cmdKey | optionKey | controlKey | shiftKey
 
-    static let `default` = HotKeySetting(keyCode: kVK_ANSI_S, modifiers: cmdKey | optionKey | controlKey)
+    static let `default` = HotKeySetting(keyCode: kVK_ANSI_S, modifiers: cmdKey | shiftKey)
 
     private static let keyCodeKey = "hotKeyCode"
     private static let modifiersKey = "hotKeyModifiers"
