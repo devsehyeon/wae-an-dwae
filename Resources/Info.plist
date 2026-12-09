@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key>
+    <string>com.devsehyeon.spellcheck</string>
+    <key>CFBundleName</key>
+    <string>외않되</string>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>ko</string>
+    <key>CFBundleLocalizations</key>
+    <array>
+        <string>ko</string>
+    </array>
+    <key>CFBundleDisplayName</key>
+    <string>외않되</string>
+    <key>CFBundleExecutable</key>
+    <string>Spellcheck</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
+    <key>CFBundleIconName</key>
+    <string>AppIcon</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>0.1.0</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>14.0</string>
+    <key>LSUIElement</key>
+    <true/>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <!-- Sparkle: the appcast attached to the latest GitHub release, and the public half of
+         the key scripts/release.sh signs it with (keychain account "wae-an-dwae"). -->
+    <key>SUFeedURL</key>
+    <string>https://github.com/devsehyeon/wae-an-dwae/releases/latest/download/appcast.xml</string>
+    <key>SUPublicEDKey</key>
+    <string>1RWoE6LZqWtZu9dth5dsdTeUmMC4QLVsuqMMUNsPteM=</string>
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <!-- Lets the app reach models served on this Mac or the local network (Ollama, LM Studio). -->
+        <key>NSAllowsLocalNetworking</key>
+        <true/>
+    </dict>
+</dict>
+</plist>
