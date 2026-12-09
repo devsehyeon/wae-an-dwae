@@ -1,0 +1,71 @@
+#!/bin/bash
+# Installs 외않되 from the latest GitHub release:
+#
+#   curl -fsSL https://raw.githubusercontent.com/devsehyeon/wae-an-dwae/main/install.sh | bash
+#
+# Downloads the app, checks that it is signed with this project's Developer ID and
+# notarized by Apple, puts it in /Applications (~/Applications when /Applications isn't
+# writable) and opens it. Running it again installs the newest version over the old one.
+#
+# Environment:
+#   INSTALL_DIR  folder to install into instead of /Applications
+set -euo pipefail
+
+repo=devsehyeon/wae-an-dwae
+team=RN6SHJPKHL
+bundle_id=com.devsehyeon.spellcheck
+app_name=외않되.app
+url=https://github.com/$repo/releases/latest/download/wae-an-dwae.zip
+
+fail() {
+  printf '설치하지 못했습니다: %s\n' "$*" >&2
+  exit 1
+}
+
+[[ "$(uname -s)" == Darwin ]] || fail "macOS에서만 쓸 수 있는 앱입니다."
+macos=$(sw_vers -productVersion)
+(( ${macos%%.*} >= 14 )) || fail "macOS 14 이상이 필요합니다. 이 Mac은 $macos입니다."
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+echo "외않되 최신 버전을 내려받는 중…"
+curl -fsSL --retry 3 -o "$work/app.zip" "$url" || fail "내려받지 못했습니다 ($url)."
+ditto -x -k "$work/app.zip" "$work/unzipped" || fail "압축을 풀지 못했습니다."
+app="$work/unzipped/$app_name"
+[[ -d "$app" ]] || fail "내려받은 파일에 $app_name이 없습니다."
+
+# Only an app this project signed and Apple notarized gets installed.
+codesign --verify --deep --strict "$app" 2>/dev/null || fail "앱 서명이 올바르지 않습니다."
+signature=$(codesign -dvv "$app" 2>&1)
+grep -qx "TeamIdentifier=$team" <<<"$signature" || fail "이 프로젝트가 서명한 앱이 아닙니다."
+spctl --assess --type execute "$app" 2>/dev/null || fail "Apple 공증을 확인하지 못했습니다."
+
+dir=${INSTALL_DIR:-/Applications}
+if [[ -z "${INSTALL_DIR:-}" && ! -w "$dir" ]]; then
+  dir="$HOME/Applications"
+fi
+mkdir -p "$dir"
+target="$dir/$app_name"
+
+# A running copy is quit first so it can be replaced.
+if pgrep -f "$target/Contents/MacOS/" >/dev/null; then
+  osascript -e "tell application id \"$bundle_id\" to quit" >/dev/null 2>&1 || true
+  sleep 2
+  pkill -f "$target/Contents/MacOS/" 2>/dev/null || true
+fi
+rm -rf "$target"
+ditto "$app" "$target"
+version=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$target/Contents/Info.plist")
+echo "설치했습니다: $target (버전 $version)"
+
+open "$target"
+cat <<'EOF'
+
+처음 실행하면 안내 창이 열립니다. 다음 두 가지는 macOS가 앱이나 스크립트가 대신 하지
+못하게 막아 두어서, 직접 해야 합니다.
+  1. 손쉬운 사용 권한 켜기: 안내 창의 버튼으로 시스템 설정을 열고 목록에서 외않되를 켭니다.
+  2. AI 연결: ChatGPT 로그인, OpenAI·Claude API 키, 또는 Ollama 같은 내 Mac의 모델 중
+     하나를 고릅니다.
+그다음 아무 앱에서 글을 선택하고 ⌃⌥⌘S를 누르면 고친 글이 그 자리에 들어갑니다.
+EOF

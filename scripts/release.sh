@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Builds the download for GitHub Releases: 외않되.app signed with a Developer ID,
-# notarized by Apple, with the ticket stapled, zipped as build/wae-an-dwae-<version>.zip.
+# notarized by Apple, with the ticket stapled, zipped as build/wae-an-dwae-<version>.zip
+# and again as build/wae-an-dwae.zip, the name install.sh downloads from the latest release.
 # A notarized app opens without a Gatekeeper warning, and because the signature stays
 # the same across versions, macOS keeps the Accessibility permission after updates.
 # It also writes build/appcast.xml, the update feed the app's Sparkle reads from the
 # latest release (SUFeedURL in Resources/Info.plist).
 #
 # For each release: raise CFBundleShortVersionString and CFBundleVersion in
-# Resources/Info.plist, run this script, then attach the zip and appcast.xml to a GitHub
+# Resources/Info.plist, run this script, then attach both zips and appcast.xml to a GitHub
 # release tagged v<version>. The script prints the gh command.
 #
 # One-time setup, with a paid Apple Developer account:
@@ -104,5 +105,9 @@ shasum -a 256 "$zip"
 echo "release: $zip"
 echo "feed:    $feed"
 if [[ "$notarize" == 1 ]]; then
-  echo "publish: gh release create v$version $zip $feed --repo $repo --title $version --notes-file <notes>"
+  # The same zip under a name without the version, so .../releases/latest/download/wae-an-dwae.zip
+  # always points at the newest one (install.sh).
+  latest=build/wae-an-dwae.zip
+  cp "$zip" "$latest"
+  echo "publish: gh release create v$version $zip $latest $feed --repo $repo --title $version --notes-file <notes>"
 fi
