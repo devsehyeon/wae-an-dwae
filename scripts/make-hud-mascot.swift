@@ -1,17 +1,19 @@
-// Draws the dog the correction badge shows into Resources/HUD, from Resources/mascot.png.
-// Run from the repository root: swift scripts/make-hud-mascot.swift
+// Draws the dog's face the correction bubble shows into Resources/HUD, from Resources/mascot.png.
+// Run from the repository root: swift scripts/make-hud-mascot.swift [folder for full-size copies]
 //
 // Three faces: as drawn, eyes closed for a blink, and smiling eyes with blush for a finished
 // correction. The eyes are painted over with the face's own color and redrawn as short strokes
-// in the ink's color, tilted with the head. Each face is written at 1x and 2x for a badge
-// 40 points tall.
+// in the ink's color, tilted with the head. Then only the head is kept: the pencil tip on the
+// cheek is painted over, everything under the chin is cleared, and a chin line is drawn where
+// the body used to begin. The head is that small on screen, so its eyes are drawn a little bolder.
+// Each face is written at 1x and 2x, 22 points tall.
 import AppKit
 
 let space = CGColorSpace(name: CGColorSpace.sRGB)!
 let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: "Resources/mascot.png") as CFURL, nil)!
 let mascot = CGImageSourceCreateImageAtIndex(source, 0, nil)!
 let width = mascot.width, height = mascot.height
-let points = 40.0
+let points = 22.0
 let output = URL(fileURLWithPath: "Resources/HUD", isDirectory: true)
 try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
 
@@ -78,11 +80,11 @@ let blush = CGColor(colorSpace: space, components: [0.98, 0.58, 0.55, 0.55])!
 enum Face: String, CaseIterable { case plain = "", blink = "-blink", happy = "-happy" }
 
 /// The full-size drawing with one face. Coordinates are flipped to match the image (y down).
-func draw(_ face: Face) -> CGImage {
+func draw(_ face: Face, bold: Bool = false) -> CGImage {
     let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
                             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
     context.draw(mascot, in: CGRect(x: 0, y: 0, width: width, height: height))
-    guard face != .plain else { return context.makeImage()! }
+    guard face != .plain || bold else { return context.makeImage()! }
     context.translateBy(x: 0, y: CGFloat(height))
     context.scaleBy(x: 1, y: -1)
 
@@ -96,11 +98,16 @@ func draw(_ face: Face) -> CGImage {
         context.translateBy(x: e.x, y: e.y)
         context.rotate(by: tilt)
         if face == .happy {
-            context.setFillColor(blush)
+            context.setFillColor(bold ? blush.copy(alpha: 0.8)! : blush)
             context.fillEllipse(in: CGRect(x: -e.r * 1.25, y: e.r * 1.2, width: e.r * 2.5, height: e.r * 1.3))
         }
+        if face == .plain {  // bold: the same dot, a little larger
+            context.setFillColor(ink)
+            let r = e.r * 1.25
+            context.fillEllipse(in: CGRect(x: -r, y: -r, width: r * 2, height: r * 2))
+        }
         context.setStrokeColor(ink)
-        context.setLineWidth(e.r * 0.95)
+        context.setLineWidth(e.r * (bold ? 1.35 : 0.95))
         context.setLineCap(.round)
         let half = e.r * 1.05
         let path = CGMutablePath()
@@ -121,9 +128,73 @@ func draw(_ face: Face) -> CGImage {
     return context.makeImage()!
 }
 
+// The chin: from the left cheek line, under the mouth, up to where the right ear meets the head.
+// The head leans like the eyes do, so the low point sits left of center.
+let chinStart = CGPoint(x: 232, y: 515), chinBend = CGPoint(x: 470, y: 637), chinEnd = CGPoint(x: 750, y: 378)
+let chinPen: CGFloat = 28  // as thick as the drawing's own outline
+/// The pencil tip that rests on the cheek, in image coordinates.
+let pencil: [CGPoint] = [(480, 565), (578, 444), (668, 388), (748, 366), (752, 378), (750, 600), (480, 600)]
+    .map { CGPoint(x: $0.0, y: $0.1) }
+
+/// Just the head of a face, cropped to its ears and chin.
+func head(_ face: Face) -> CGImage {
+    let full = draw(face, bold: true)
+    let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    context.draw(full, in: CGRect(x: 0, y: 0, width: width, height: height))
+    context.translateBy(x: 0, y: CGFloat(height))
+    context.scaleBy(x: 1, y: -1)
+
+    let below = CGMutablePath()  // under the chin, and the body under the right ear
+    below.move(to: chinStart)
+    below.addQuadCurve(to: chinEnd, control: chinBend)
+    below.addLine(to: CGPoint(x: chinEnd.x, y: 470))
+    below.addLine(to: CGPoint(x: CGFloat(width), y: 470))
+    below.addLine(to: CGPoint(x: CGFloat(width), y: CGFloat(height)))
+    below.addLine(to: CGPoint(x: chinStart.x, y: CGFloat(height)))
+    below.closeSubpath()
+    below.addRect(CGRect(x: 0, y: 600, width: width, height: height - 600))  // under the ears: the body
+    below.addLines(between: [(209, 556), (226, 549), (245, 549), (245, 600), (190, 600), (192, 575)]  // the shoulder line
+        .map { CGPoint(x: $0.0, y: $0.1) })                                                          // under the left ear
+    below.closeSubpath()
+    below.addRect(CGRect(x: 752, y: 398, width: 12, height: 72))  // the pencil's edge by the right ear
+
+    context.setFillColor(ringColor(560, 400, 10, 30))
+    context.addLines(between: pencil)
+    context.closePath()
+    context.fillPath()
+    context.setBlendMode(.clear)
+    context.addPath(below)
+    context.fillPath()
+    context.setBlendMode(.normal)
+    context.setStrokeColor(ink)
+    context.setLineWidth(chinPen)
+    context.setLineCap(.round)
+    context.move(to: chinStart)
+    context.addQuadCurve(to: chinEnd, control: chinBend)
+    context.strokePath()
+
+    // Crop to what's left, with a little room for the pen's edge.
+    let image = context.makeImage()!
+    var data = [UInt8](repeating: 0, count: width * height * 4)
+    let reader = CGContext(data: &data, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                           space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    reader.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+    var minX = width, maxX = 0, minY = height, maxY = 0
+    for y in 0..<height {
+        for x in 0..<width where data[(y * width + x) * 4 + 3] > 8 {
+            minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
+        }
+    }
+    let pad = 6
+    return image.cropping(to: CGRect(x: max(0, minX - pad), y: max(0, minY - pad),
+                                     width: min(width, maxX + pad) - max(0, minX - pad),
+                                     height: min(height, maxY + pad) - max(0, minY - pad)))!
+}
+
 func write(_ image: CGImage, scale: Int, name: String) throws {
     let h = Int((points * Double(scale)).rounded())
-    let w = Int((Double(h) * Double(width) / Double(height)).rounded())
+    let w = Int((Double(h) * Double(image.width) / Double(image.height)).rounded())
     let context = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: space,
                             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
     context.interpolationQuality = .high
@@ -135,13 +206,15 @@ func write(_ image: CGImage, scale: Int, name: String) throws {
 }
 
 for face in Face.allCases {
-    let image = draw(face)
-    try write(image, scale: 1, name: "hud-dog" + face.rawValue)
-    try write(image, scale: 2, name: "hud-dog" + face.rawValue)
-    if CommandLine.arguments.count > 1 {  // a full-size copy to look at
-        let rep = NSBitmapImageRep(cgImage: image)
-        try rep.representation(using: .png, properties: [:])!
-            .write(to: URL(fileURLWithPath: CommandLine.arguments[1]).appendingPathComponent("full" + face.rawValue + ".png"))
+    let cropped = head(face)
+    try write(cropped, scale: 1, name: "hud-face" + face.rawValue)
+    try write(cropped, scale: 2, name: "hud-face" + face.rawValue)
+    if CommandLine.arguments.count > 1 {  // full-size copies to look at
+        let folder = URL(fileURLWithPath: CommandLine.arguments[1])
+        for (image, name) in [(draw(face), "full"), (cropped, "face")] {
+            try NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])!
+                .write(to: folder.appendingPathComponent(name + face.rawValue + ".png"))
+        }
     }
 }
 print("eyes:", eyes.map { "(\(Int($0.x)), \(Int($0.y)), r \(Int($0.r)))" }, "tilt:", Int(tilt * 180 / .pi), "°")

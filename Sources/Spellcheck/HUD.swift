@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Where the correction badge appears. Chosen on the 단축키 page of the settings.
+/// Where the correction bubble appears. Chosen in the settings.
 enum HUDPlacement: String, CaseIterable, Identifiable {
     case selection, pointer, menuBar
 
@@ -10,21 +10,21 @@ enum HUDPlacement: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .selection: "선택한 글 아래"
-        case .pointer: "마우스 포인터 옆"
+        case .pointer: "마우스 포인터 아래"
         case .menuBar: "메뉴 막대 아이콘 아래"
         }
     }
 
     var detail: String {
         switch self {
-        case .selection: "글 위치를 알려 주지 않는 앱에서는 마우스 포인터 옆에 뜹니다."
-        case .pointer: "마우스 포인터의 오른쪽 아래에 뜹니다."
+        case .selection: "글 위치를 알려 주지 않는 앱에서는 마우스 포인터 아래에 뜹니다."
+        case .pointer: "마우스 포인터 바로 아래에 뜹니다."
         case .menuBar: "메뉴 막대의 강아지 아이콘 바로 아래에 뜹니다."
         }
     }
 }
 
-/// Where the badge goes, from what it sits next to and the screen's free area.
+/// Where the bubble goes, from what it points at and the screen's free area.
 enum HUDLayout {
     enum Anchor: Equatable {
         /// Under the selected text or text field, or above it when there's no room below.
@@ -34,7 +34,7 @@ enum HUDLayout {
         /// Centered under the menu bar icon.
         case menuBar(NSRect)
 
-        /// Decides which screen the badge goes on.
+        /// Decides which screen the bubble goes on.
         var point: NSPoint {
             switch self {
             case .text(let rect): NSPoint(x: rect.minX + 1, y: rect.midY)
@@ -44,32 +44,73 @@ enum HUDLayout {
         }
     }
 
-    static let gap: CGFloat = 6
-    static let margin: CGFloat = 8
-    /// The dog sits this far into the badge, so the text start lines up a little past it.
-    static let leadingInset: CGFloat = 6
-
-    /// The badge's bottom-left corner, kept inside `visible`.
-    static func origin(for anchor: Anchor, size: NSSize, visible: NSRect) -> NSPoint {
+    /// The panel's bottom-left corner and which way its tail points.
+    struct Placement: Equatable {
         var origin: NSPoint
+        var tail: HUDTail
+    }
+
+    /// Between the tail's tip and what it points at.
+    static let gap: CGFloat = 3
+    static let margin: CGFloat = 8
+    /// The tail points this far into the text, past its first letter.
+    static let textAim: CGFloat = 10
+
+    /// Puts the bubble next to `anchor`, kept inside `visible`. `size` includes the tail.
+    static func place(_ anchor: Anchor, size: NSSize, visible: NSRect) -> Placement {
+        var aim: CGFloat
+        var edge = HUDTail.Edge.top
+        var y: CGFloat
         switch anchor {
         case .text(let rect):
-            origin = NSPoint(x: rect.minX - leadingInset, y: rect.minY - gap - size.height)
-            if origin.y < visible.minY + margin { origin.y = rect.maxY + gap }
+            aim = rect.minX + min(textAim, rect.width / 2)
+            y = rect.minY - gap - size.height
+            if y < visible.minY + margin {
+                edge = .bottom
+                y = rect.maxY + gap
+            }
         case .pointer(let point):
-            origin = NSPoint(x: point.x + 14, y: point.y - size.height - 14)
+            // Clear of the arrow, or of the I-beam over text.
+            aim = point.x + 8
+            y = point.y - 20 - size.height
+            if y < visible.minY + margin {
+                edge = .bottom
+                y = point.y + 12
+            }
         case .menuBar(let rect):
-            origin = NSPoint(x: rect.midX - size.width / 2, y: rect.minY - gap - size.height)
+            aim = rect.midX
+            y = rect.minY - gap - size.height
         }
-        origin.x = min(max(origin.x, visible.minX + margin), visible.maxX - size.width - margin)
-        origin.y = min(max(origin.y, visible.minY + margin), visible.maxY - size.height - margin)
-        return origin
+        var x = aim - HUDTail.inset
+        x = min(max(x, visible.minX + margin), visible.maxX - size.width - margin)
+        y = min(max(y, visible.minY + margin), visible.maxY - size.height - margin)
+        let tail = HUDTail(edge: edge, x: HUDTail.clamped(aim - x, width: size.width))
+        return Placement(origin: NSPoint(x: x, y: y), tail: tail)
     }
 }
 
-/// A small floating card that shows what the app is doing: the dog scribbling while the text
-/// is being corrected, smiling when it's done, worried when something went wrong. It never
-/// takes focus, so the target app keeps its selection.
+/// The bubble's tail: on the edge facing what it points at.
+struct HUDTail: Equatable {
+    enum Edge { case top, bottom }
+    var edge: Edge = .top
+    /// The tip's distance from the bubble's left edge.
+    var x: CGFloat = inset
+
+    static let height: CGFloat = 6
+    static let halfWidth: CGFloat = 6
+    /// Where the tip sits unless the screen's edge pushes the bubble aside.
+    static let inset: CGFloat = 22
+
+    /// Keeps the tail on the straight part of the edge, clear of the round corners.
+    static func clamped(_ x: CGFloat, width: CGFloat) -> CGFloat {
+        let low = HUDView.cornerRadius + halfWidth
+        return min(max(x, low), max(low, width - low))
+    }
+}
+
+/// A small speech bubble that shows what the app is doing: the dog's face bobbing while the
+/// text is being corrected, smiling when it's done, worried when something went wrong. It
+/// points at the text it's about and never takes focus, so the target app keeps its selection.
 @MainActor
 final class HUD {
     private let panel: NSPanel
@@ -82,7 +123,7 @@ final class HUD {
 
     init() {
         panel = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 200, height: 52),
+            contentRect: NSRect(x: 0, y: 0, width: 120, height: 36),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: true
@@ -96,7 +137,7 @@ final class HUD {
         panel.hidesOnDeactivate = false
 
         host = NSHostingView(rootView: HUDView(mood: .working, text: ""))
-        // The card's own size is what the panel is sized to; without it fittingSize is zero.
+        // The bubble's own size is what the panel is sized to; without it fittingSize is zero.
         host.sizingOptions = [.intrinsicContentSize]
         panel.contentView = host
     }
@@ -117,7 +158,7 @@ final class HUD {
         present(.happy, text, hideAfter: 1.6)
     }
 
-    /// Something went wrong. Shown where the badge already is, or placed now if it wasn't up.
+    /// Something went wrong. Shown where the bubble already is, or placed now if it wasn't up.
     func fail(_ text: String, placement: HUDPlacement, app: NSRunningApplication?) {
         if anchor == nil || !panel.isVisible {
             anchor = resolve(placement, app: app).anchor
@@ -141,21 +182,24 @@ final class HUD {
 
     // MARK: -
 
-    /// Puts a mood and its text in the card and returns the card's size.
-    func layout(_ mood: HUDMood, _ text: String) -> NSSize {
-        host.rootView = HUDView(mood: mood, text: text, since: Date())
+    /// Puts a mood and its text in the bubble and returns the bubble's size, tail included.
+    /// Which edge the tail is on doesn't change the size.
+    func layout(_ mood: HUDMood, _ text: String, tail: HUDTail = HUDTail()) -> NSSize {
+        host.rootView = HUDView(mood: mood, text: text, since: Date(), tail: tail)
         return host.fittingSize
     }
 
     @discardableResult
     private func present(_ mood: HUDMood, _ text: String, hideAfter delay: TimeInterval?) -> NSSize {
         hideWork?.cancel()
+        let since = Date()
         let size = layout(mood, text)
         let anchor = anchor ?? .pointer(NSEvent.mouseLocation)
         let screen = NSScreen.screens.first { $0.frame.contains(anchor.point) } ?? NSScreen.main
         let visible = screen?.visibleFrame ?? NSRect(origin: .zero, size: size)
-        let origin = HUDLayout.origin(for: anchor, size: size, visible: visible)
-        panel.setFrame(NSRect(origin: origin, size: size), display: true)
+        let placement = HUDLayout.place(anchor, size: size, visible: visible)
+        host.rootView = HUDView(mood: mood, text: text, since: since, tail: placement.tail)
+        panel.setFrame(NSRect(origin: placement.origin, size: size), display: true)
         panel.alphaValue = 1
         panel.orderFrontRegardless()
         panel.invalidateShadow()
@@ -185,7 +229,7 @@ final class HUD {
     }
 }
 
-// MARK: - The card
+// MARK: - The bubble
 
 enum HUDMood { case working, happy, worried }
 
@@ -196,39 +240,41 @@ struct HUDView: View {
     var since = Date()
     /// A fixed moment of the animation, for snapshots. nil runs the clock.
     var frozenTime: TimeInterval?
+    var tail = HUDTail()
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
 
-    static let font = NSFont.systemFont(ofSize: 13, weight: .semibold)
-    static let maxTextWidth: CGFloat = 300
+    static let font = NSFont.systemFont(ofSize: 12, weight: .semibold)
+    static let maxTextWidth: CGFloat = 280
+    /// Half a one-line bubble's height, so one line is a capsule.
+    static let cornerRadius: CGFloat = 15
 
     var body: some View {
         if let frozenTime {
-            card(at: frozenTime)
+            bubble(at: frozenTime)
         } else {
             TimelineView(.animation(paused: reduceMotion)) { context in
-                card(at: context.date.timeIntervalSince(since))
+                bubble(at: context.date.timeIntervalSince(since))
             }
         }
     }
 
-    private func card(at time: TimeInterval) -> some View {
+    private func bubble(at time: TimeInterval) -> some View {
         let motion = reduceMotion ? .still : HUDMotion(mood: mood, time: time)
-        return HStack(spacing: 7) {
-            HUDDog(mood: mood, motion: motion)
+        let shape = HUDBubble(tail: tail)
+        let dark = colorScheme == .dark
+        return HStack(spacing: 5) {
+            HUDFace(mood: mood, motion: motion)
             label(motion)
         }
-        .padding(.leading, HUDLayout.leadingInset)
-        .padding(.trailing, 14)
-        .padding(.vertical, 6)
-        .background(GraphPaper())
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(colorScheme == .dark ? Color.white.opacity(0.14) : Color.black.opacity(0.09), lineWidth: 0.5)
-        )
-        .scaleEffect(motion.scale)
+        .padding(.leading, 6)
+        .padding(.trailing, 12)
+        .padding(.vertical, 4)
+        .padding(tail.edge == .top ? .top : .bottom, HUDTail.height)
+        .background(shape.fill(dark ? Color(red: 0.17, green: 0.18, blue: 0.20) : Color(red: 0.988, green: 0.992, blue: 1.0)))
+        .overlay(shape.stroke(dark ? Color.white.opacity(0.16) : Color.black.opacity(0.10), lineWidth: 0.5))
+        .scaleEffect(motion.scale, anchor: UnitPoint(x: 0.15, y: tail.edge == .top ? 0 : 1))
         .fixedSize()
     }
 
@@ -239,13 +285,14 @@ struct HUDView: View {
             .lineLimit(3)
             .fixedSize(horizontal: false, vertical: true)
             .frame(width: textWidth, alignment: .leading)
-            .padding(.bottom, mood == .working ? 7 : 0)
             .overlay(alignment: .bottomLeading) {
                 if mood == .working {
+                    // The pen line runs just under the words, in the bubble's padding.
                     Scribble()
                         .trim(from: 0, to: motion.scribble)
-                        .stroke(scribbleColor, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
-                        .frame(height: 5)
+                        .stroke(scribbleColor, style: StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round))
+                        .frame(height: 4)
+                        .offset(y: 4)
                         .opacity(motion.scribbleOpacity)
                 }
             }
@@ -269,9 +316,36 @@ struct HUDView: View {
     }
 }
 
-/// How the dog and the pen line move at one moment of a mood.
+/// A rounded bubble with a small tail on its top or bottom edge, as one outline.
+struct HUDBubble: Shape {
+    let tail: HUDTail
+
+    func path(in frame: CGRect) -> Path {
+        let rect = frame.insetBy(dx: 0.25, dy: 0.25)  // the hairline stays inside the frame
+        // Drawn with the tail on top; flipped when it goes on the bottom.
+        let body = CGRect(x: rect.minX, y: rect.minY + HUDTail.height, width: rect.width, height: rect.height - HUDTail.height)
+        let r = min(HUDView.cornerRadius, body.height / 2)
+        let tip = rect.minX + HUDTail.clamped(tail.x, width: rect.width)
+        let half = HUDTail.halfWidth
+        var path = Path()
+        path.move(to: CGPoint(x: body.minX + r, y: body.minY))
+        path.addLine(to: CGPoint(x: tip - half, y: body.minY))
+        path.addLine(to: CGPoint(x: tip - 1.3, y: rect.minY + 1.1))
+        path.addQuadCurve(to: CGPoint(x: tip + 1.3, y: rect.minY + 1.1), control: CGPoint(x: tip, y: rect.minY - 0.2))
+        path.addLine(to: CGPoint(x: tip + half, y: body.minY))
+        path.addArc(tangent1End: CGPoint(x: body.maxX, y: body.minY), tangent2End: CGPoint(x: body.maxX, y: body.maxY), radius: r)
+        path.addArc(tangent1End: CGPoint(x: body.maxX, y: body.maxY), tangent2End: CGPoint(x: body.minX, y: body.maxY), radius: r)
+        path.addArc(tangent1End: CGPoint(x: body.minX, y: body.maxY), tangent2End: CGPoint(x: body.minX, y: body.minY), radius: r)
+        path.addArc(tangent1End: CGPoint(x: body.minX, y: body.minY), tangent2End: CGPoint(x: body.minX + r, y: body.minY), radius: r)
+        path.closeSubpath()
+        guard tail.edge == .bottom else { return path }
+        return path.applying(CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: frame.minY + frame.maxY))
+    }
+}
+
+/// How the face and the pen line move at one moment of a mood.
 struct HUDMotion {
-    var angle: Double = 0  // degrees, around the dog's feet
+    var angle: Double = 0  // degrees, around the chin
     var lift: CGFloat = 0  // points upward
     var blink = false
     var scale: CGFloat = 1
@@ -293,10 +367,10 @@ struct HUDMotion {
         case .working:
             let phase = t.truncatingRemainder(dividingBy: Self.cycle)
             if phase < Self.drawing {
-                // Busy little strokes while the line grows under the text.
+                // The head bobs along while the line grows under the text.
                 let stroke = sin(2 * .pi * phase / 0.35)
-                angle = 4.5 * stroke
-                lift = 1.2 * abs(stroke)
+                angle = 6 * stroke
+                lift = 0.8 * abs(stroke)
                 let p = phase / Self.drawing
                 scribble = CGFloat(p < 0.5 ? 2 * p * p : 1 - pow(-2 * p + 2, 2) / 2)
             } else {
@@ -308,36 +382,37 @@ struct HUDMotion {
             }
         case .happy:
             // A hop and a wiggle that settles.
-            lift = 4 * CGFloat(sin(.pi * min(t / 0.32, 1)))
-            angle = 6 * sin(2 * .pi * t / 0.26) * exp(-t * 5)
+            lift = 2.5 * CGFloat(sin(.pi * min(t / 0.3, 1)))
+            angle = 8 * sin(2 * .pi * t / 0.26) * exp(-t * 5)
         case .worried:
             // A quick shake of the head.
-            angle = 5 * sin(2 * .pi * t / 0.12) * exp(-t * 7)
+            angle = 6 * sin(2 * .pi * t / 0.12) * exp(-t * 7)
         }
     }
 }
 
-struct HUDDog: View {
+struct HUDFace: View {
     let mood: HUDMood
     let motion: HUDMotion
 
-    static let height: CGFloat = 38
+    static let height: CGFloat = 22
     private static let images: [String: NSImage] = Dictionary(uniqueKeysWithValues:
-        ["hud-dog", "hud-dog-blink", "hud-dog-happy"].compactMap { name in
+        ["hud-face", "hud-face-blink", "hud-face-happy"].compactMap { name in
             Bundle.main.image(forResource: name).map { (name, $0) }
         })
 
     var body: some View {
         let name = switch mood {
-        case .happy: "hud-dog-happy"
-        case .working, .worried: motion.blink ? "hud-dog-blink" : "hud-dog"
+        case .happy: "hud-face-happy"
+        case .working, .worried: motion.blink ? "hud-face-blink" : "hud-face"
         }
+        let image = Self.images[name]
+        let aspect = image.map { $0.size.width / $0.size.height } ?? 1.6
         Group {
-            if let image = Self.images[name] {
+            if let image {
                 Image(nsImage: image)
                     .resizable()
                     .interpolation(.high)
-                    .aspectRatio(contentMode: .fit)
             } else {
                 // `swift run` has no app bundle resources.
                 Image(systemName: "dog.fill")
@@ -346,16 +421,16 @@ struct HUDDog: View {
                     .foregroundStyle(Color(red: 0.93, green: 0.78, blue: 0.58))
             }
         }
-        .frame(width: Self.height * 0.95, height: Self.height)
-        .rotationEffect(.degrees(motion.angle), anchor: .bottom)
+        .frame(width: Self.height * aspect, height: Self.height)
+        .rotationEffect(.degrees(motion.angle), anchor: UnitPoint(x: 0.45, y: 0.9))
         .offset(y: -motion.lift)
         .overlay(alignment: .topTrailing) {
             if mood == .worried {
                 Image(systemName: "drop.fill")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.system(size: 7, weight: .bold))
                     .foregroundStyle(Color(red: 0.45, green: 0.74, blue: 0.98))
                     .rotationEffect(.degrees(-20))
-                    .offset(x: 3, y: 1)
+                    .offset(x: 1, y: -1)
             }
         }
         .accessibilityHidden(true)
@@ -379,30 +454,5 @@ struct Scribble: Shape {
             up.toggle()
         }
         return path
-    }
-}
-
-/// The app icon's graph paper, as the card's background.
-struct GraphPaper: View {
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        Canvas { context, size in
-            let dark = colorScheme == .dark
-            context.fill(Path(CGRect(origin: .zero, size: size)),
-                         with: .color(dark ? Color(red: 0.13, green: 0.16, blue: 0.20) : Color(red: 0.984, green: 0.992, blue: 1.0)))
-            var lines = Path()
-            let step: CGFloat = 8
-            for x in stride(from: step / 2, to: size.width, by: step) {
-                lines.move(to: CGPoint(x: x, y: 0))
-                lines.addLine(to: CGPoint(x: x, y: size.height))
-            }
-            for y in stride(from: step / 2, to: size.height, by: step) {
-                lines.move(to: CGPoint(x: 0, y: y))
-                lines.addLine(to: CGPoint(x: size.width, y: y))
-            }
-            context.stroke(lines, with: .color(dark ? Color.white.opacity(0.07) : Color(red: 0.78, green: 0.87, blue: 0.96).opacity(0.75)),
-                           lineWidth: 0.5)
-        }
     }
 }

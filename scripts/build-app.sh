@@ -25,16 +25,17 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$bin_path/Spellcheck" "$app/Contents/MacOS/Spellcheck"
 cp Resources/Info.plist "$app/Contents/Info.plist"
 cp Resources/instructions.txt "$app/Contents/Resources/instructions.txt"
-# The menu bar icon faces (scripts/make-menubar-icon.swift) and the correction badge's dog
+# The menu bar icon faces (scripts/make-menubar-icon.swift) and the correction bubble's dog
 # (scripts/make-hud-mascot.swift).
 cp Resources/MenuBar/*.png Resources/HUD/*.png "$app/Contents/Resources/"
 
 # The icon is an Icon Composer file; actool (full Xcode) turns it into Assets.car
-# for macOS 26+ and AppIcon.icns for older systems.
+# for macOS 26+ and AppIcon.icns for older systems. Its paths are absolute: actool hands
+# the work to a shared helper that may resolve relative paths against another project.
 if xcrun --find actool >/dev/null 2>&1; then
-  xcrun actool Resources/AppIcon.icon --compile "$app/Contents/Resources" \
+  xcrun actool "$PWD/Resources/AppIcon.icon" --compile "$PWD/$app/Contents/Resources" \
     --platform macosx --minimum-deployment-target 14.0 --app-icon AppIcon \
-    --output-partial-info-plist build/icon-info.plist >/dev/null
+    --output-partial-info-plist "$PWD/build/icon-info.plist" >/dev/null
 else
   echo "warning: actool not found (needs Xcode); building without the app icon" >&2
 fi

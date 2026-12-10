@@ -95,7 +95,7 @@ enum Snapshot {
                             keepsHistory: false, onDelete: { _ in })
             }
 
-            // The correction badge, at a few moments of each mood. The app's bundle holds the
+            // The correction bubble, at a few moments of each mood. The app's bundle holds the
             // dog's pictures, so run this from build/오타댕.app to see it.
             let badges: [(String, HUDMood, String, TimeInterval)] = [
                 ("hud-working-a", .working, "고치는 중…", 0.25),
@@ -107,6 +107,7 @@ enum Snapshot {
             for (name, mood, text, time) in badges {
                 try render(name, theme, NSSize(width: 380, height: 96), in: directory) {
                     HUDView(mood: mood, text: text, frozenTime: time)
+                        .shadow(color: .black.opacity(theme == .dark ? 0.45 : 0.14), radius: 5, y: 1.5)
                 }
             }
             try renderBadgeAnimation(theme, in: directory)
@@ -217,23 +218,25 @@ enum Snapshot {
         }
     }
 
-    /// `hud-<theme>.gif` for the README: a line of text being corrected, with the badge under
-    /// it scribbling twice and then smiling.
+    /// `hud-<theme>.gif` for the README: a line of text being corrected, with the bubble under
+    /// it pointing at the text, scribbling twice and then smiling.
     static func renderBadgeAnimation(_ theme: Theme, in directory: URL) throws {
         let fileName = "hud-\(theme.rawValue).gif"
         let dark = theme == .dark
         func scene(_ mood: HUDMood, _ line: String, _ badge: String, _ time: TimeInterval) -> CGImage? {
-            let view = VStack(alignment: .leading, spacing: 6) {
+            let view = VStack(alignment: .leading, spacing: HUDLayout.gap) {
                 Text(line)
                     .font(.system(size: 14))
                     .foregroundStyle(dark ? Color.white : Color.black)
                     .padding(.horizontal, 1)
                     .background(mood == .working ? Color.accentColor.opacity(0.28) : Color.clear)
-                HUDView(mood: mood, text: badge, frozenTime: time)
-                    .offset(x: -HUDLayout.leadingInset)
+                HUDView(mood: mood, text: badge, frozenTime: time, tail: HUDTail())
+                    // The panel's window shadow, which an image of the view alone doesn't have.
+                    .shadow(color: .black.opacity(dark ? 0.45 : 0.14), radius: 5, y: 1.5)
+                    .offset(x: HUDLayout.textAim - HUDTail.inset)
             }
-            .frame(width: 280, height: 104, alignment: .topLeading)
-            .padding(.leading, 26)
+            .frame(width: 260, height: 82, alignment: .topLeading)
+            .padding(.leading, 20)
             .padding(.top, 18)
             .background(dark ? Color(white: 0.12) : Color.white)
             .environment(\.colorScheme, theme.colorScheme)

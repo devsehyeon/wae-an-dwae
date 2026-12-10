@@ -41,14 +41,14 @@ Claude Code나 Codex 같은 에이전트에게 이 저장소 주소를 주고 "�
 
 1. 메일, 메신저, 메모 등 아무 앱에서 고칠 글을 선택합니다.
 2. <kbd>⇧</kbd><kbd>⌘</kbd><kbd>S</kbd>를 누릅니다. 단축키는 설정에서 바꿀 수 있습니다.
-3. 고친 글이 선택한 자리에 들어갑니다. 고치는 동안 선택한 글 바로 아래에서 강아지가 연필로 밑줄을 긋고, 다 고치면 몇 곳을 고쳤는지 알려 줍니다. 자세한 내용은 변경 기록 창에서 볼 수 있습니다.
+3. 고친 글이 선택한 자리에 들어갑니다. 고치는 동안 선택한 글 바로 아래에 강아지 말풍선이 떠서 빨간 밑줄을 긋고, 다 고치면 몇 곳을 고쳤는지 알려 줍니다. 자세한 내용은 변경 기록 창에서 볼 수 있습니다.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/hud-dark.gif">
-  <img width="306" src="docs/images/hud-light.gif" alt="선택한 글 아래에 뜬 카드에서 강아지가 연필을 들고 흔들며 '고치는 중…' 아래에 빨간 물결 밑줄을 긋고, 다 고친 뒤 눈웃음을 지으며 '2곳 고쳤습니다'를 보여 준다">
+  <img width="280" src="docs/images/hud-light.gif" alt="선택한 글을 가리키는 말풍선에서 강아지 얼굴이 고개를 까딱이며 '고치는 중…' 아래에 빨간 물결 밑줄을 긋고, 다 고친 뒤 눈웃음을 지으며 '2곳 고쳤습니다'를 보여 준다">
 </picture>
 
-강아지가 뜨는 곳은 설정 › 단축키에서 선택한 글 아래, 마우스 포인터 옆, 메뉴 막대 아이콘 아래 중에서 고를 수 있습니다. 글 위치를 알려 주지 않는 앱에서는 마우스 포인터 옆에 뜹니다.
+말풍선이 뜨는 곳은 설정 › 단축키에서 선택한 글 아래, 마우스 포인터 아래, 메뉴 막대 아이콘 아래 중에서 고를 수 있습니다. 글 위치를 알려 주지 않는 앱에서는 마우스 포인터 아래에 뜹니다.
 
 ## 고치는 것과 그대로 두는 것
 
@@ -134,7 +134,7 @@ swift test
 | 교정 품질 재기 | `OPENAI_API_KEY=... python3 eval/quiz.py <모델>`. [eval/cases.py](eval/cases.py)의 문제로 지시문을 채점합니다. `INSTRUCTIONS=<파일>`로 다른 지시문과 비교할 수 있습니다. |
 | 앱 아이콘 다시 그리기 | `swift scripts/make-icon.swift`. `Resources/mascot.png`(배경을 뺀 강아지 그림)와 모눈종이로 `Resources/AppIcon.icon`의 레이어를 새로 그립니다. |
 | 메뉴 막대 아이콘 다시 그리기 | `swift scripts/make-menubar-icon.swift`. `Resources/mascot.png`의 선에서 머리만 남겨 `Resources/MenuBar`의 1x·2x 이미지를 새로 그립니다. |
-| 교정 중 강아지 다시 그리기 | `swift scripts/make-hud-mascot.swift`. `Resources/mascot.png`에서 평소, 눈 감은, 눈웃음 얼굴을 만들어 `Resources/HUD`에 1x·2x로 저장합니다. |
+| 교정 중 강아지 다시 그리기 | `swift scripts/make-hud-mascot.swift`. `Resources/mascot.png`에서 강아지 얼굴만 오려 평소, 눈 감은, 눈웃음 얼굴을 만들고 `Resources/HUD`에 1x·2x로 저장합니다. |
 | 배포판 만들기 | `scripts/release.sh`. Apple Silicon과 Intel 겸용으로 빌드해 Developer ID로 서명하고 Apple 공증을 받아, `build/otadaeng-<버전>.zip`, 설치 스크립트가 받는 `build/otadaeng.zip`, 업데이트 정보 `build/appcast.xml`을 만듭니다. 처음 한 번 필요한 인증서와 키는 스크립트 맨 위에 적어 두었습니다. |
 
 윈도우판은 아직 없습니다. 만들어 보고 싶다면 이슈로 알려 주세요. 교정 지시문과 평가 문제는 운영체제와 상관없이 그대로 쓸 수 있습니다.
