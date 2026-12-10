@@ -52,7 +52,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         switch self {
         case .general: return ["권한", "손쉬운 사용", "로그인", "실행", "업데이트", "버전", "로그", "문제"]
         case .connection: return ["ChatGPT", "OpenAI", "Claude", "API", "키", "모델", "계정", "서버", "Ollama"]
-        case .shortcut: return ["단축키", "키", "교정"]
+        case .shortcut: return ["단축키", "키", "교정", "표시", "위치", "강아지", "팝업"]
         case .history: return ["기록", "지우기", "저장"]
         }
     }
@@ -541,6 +541,17 @@ struct SettingsDetail: View {
                             : recorderState.hint,
                         subtitleColor: recorderState.tint) {
                 HotKeyRecorder(hotKey: settings.hotKey, state: $recorderState, actions: recorderActions)
+            }
+        }
+        SettingsSection(title: "교정 중 표시") {
+            SettingsRow("표시 위치", subtitle: settings.hudPlacement.detail) {
+                Picker("표시 위치", selection: $settings.hudPlacement) {
+                    ForEach(HUDPlacement.allCases) { placement in
+                        Text(placement.title).tag(placement)
+                    }
+                }
+                .labelsHidden()
+                .fixedSize()
             }
         }
     }

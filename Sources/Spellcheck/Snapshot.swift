@@ -1,6 +1,7 @@
 import AppKit
 import Carbon
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// `Spellcheck --snapshot <folder>` renders each window to PNG without running the app:
 /// no menu bar icon, global hotkey, keychain or network. Used to check layouts.
@@ -93,6 +94,22 @@ enum Snapshot {
                 HistoryView(entries: [], selection: .constant(nil), hotKeyLabel: "⇧⌘S",
                             keepsHistory: false, onDelete: { _ in })
             }
+
+            // The correction badge, at a few moments of each mood. The app's bundle holds the
+            // dog's pictures, so run this from build/오타댕.app to see it.
+            let badges: [(String, HUDMood, String, TimeInterval)] = [
+                ("hud-working-a", .working, "고치는 중…", 0.25),
+                ("hud-working-b", .working, "고치는 중…", 0.8),
+                ("hud-working-blink", .working, "고치는 중…", HUDMotion.cycle + 1.18),
+                ("hud-happy", .happy, "3곳 고쳤습니다", 0.16),
+                ("hud-worried", .worried, "다른 앱으로 옮겨서 붙여넣지 않았습니다. 고친 글은 클립보드에 있습니다.", 1),
+            ]
+            for (name, mood, text, time) in badges {
+                try render(name, theme, NSSize(width: 380, height: 96), in: directory) {
+                    HUDView(mood: mood, text: text, frozenTime: time)
+                }
+            }
+            try renderBadgeAnimation(theme, in: directory)
 
             // Whole windows, title bar and toolbar included, for the README.
             let label = HotKeySetting.default.label
@@ -198,6 +215,55 @@ enum Snapshot {
             }
             try png.write(to: directory.appendingPathComponent(fileName), options: .atomic)
         }
+    }
+
+    /// `hud-<theme>.gif` for the README: a line of text being corrected, with the badge under
+    /// it scribbling twice and then smiling.
+    static func renderBadgeAnimation(_ theme: Theme, in directory: URL) throws {
+        let fileName = "hud-\(theme.rawValue).gif"
+        let dark = theme == .dark
+        func scene(_ mood: HUDMood, _ line: String, _ badge: String, _ time: TimeInterval) -> CGImage? {
+            let view = VStack(alignment: .leading, spacing: 6) {
+                Text(line)
+                    .font(.system(size: 14))
+                    .foregroundStyle(dark ? Color.white : Color.black)
+                    .padding(.horizontal, 1)
+                    .background(mood == .working ? Color.accentColor.opacity(0.28) : Color.clear)
+                HUDView(mood: mood, text: badge, frozenTime: time)
+                    .offset(x: -HUDLayout.leadingInset)
+            }
+            .frame(width: 280, height: 104, alignment: .topLeading)
+            .padding(.leading, 26)
+            .padding(.top, 18)
+            .background(dark ? Color(white: 0.12) : Color.white)
+            .environment(\.colorScheme, theme.colorScheme)
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = RenderWindow.scale
+            return renderer.cgImage
+        }
+
+        let fps = 25.0
+        var frames: [CGImage?] = []
+        for i in 0..<Int(HUDMotion.cycle * 2 * fps) {
+            frames.append(scene(.working, "이거 외않되? 어의없네.", "고치는 중…", Double(i) / fps))
+        }
+        for i in 0..<Int(1.6 * fps) {
+            frames.append(scene(.happy, "이거 왜 안 돼? 어이없네.", "2곳 고쳤습니다", Double(i) / fps))
+        }
+        let url = directory.appendingPathComponent(fileName)
+        guard let destination = CGImageDestinationCreateWithURL(url as CFURL, UTType.gif.identifier as CFString,
+                                                                frames.count, nil)
+        else { throw RenderError(fileName: fileName) }
+        CGImageDestinationSetProperties(destination, [
+            kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0],
+        ] as CFDictionary)
+        for frame in frames {
+            guard let frame else { throw RenderError(fileName: fileName) }
+            CGImageDestinationAddImage(destination, frame, [
+                kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: 1 / fps],
+            ] as CFDictionary)
+        }
+        guard CGImageDestinationFinalize(destination) else { throw RenderError(fileName: fileName) }
     }
 
     enum Theme: String, CaseIterable {

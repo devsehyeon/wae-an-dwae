@@ -23,6 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Log.info("launched, provider=\(settings.provider.rawValue) model=\(settings.model)")
         installMainMenu()
         buildStatusMenu()
+        hud.menuBarIconFrame = { [weak self] in self?.statusItem.button?.window?.frame }
         _ = Updates.shared
         setIcon(.idle)
         Corrector.warmUp()
@@ -275,7 +276,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         isWorking = true
         setIcon(.working)
         Corrector.warmUp()
-        hud.show("교정 중…", style: .working)
+        Log.info("hud: \(hud.begin(settings.hudPlacement, app: target))")
 
         Task { @MainActor in
             defer { self.isWorking = false }
@@ -313,7 +314,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
                 if result == selected {
                     Clipboard.restore(saved, ifUnchangedSince: copiedCount)
-                    self.finish("고칠 곳이 없었습니다 (\(elapsed)초)", happy: true)
+                    self.finish("고칠 곳이 없었습니다 (\(elapsed)초)", badge: "고칠 곳이 없습니다")
                     return
                 }
                 History.shared.add(original: selected, corrected: result,
@@ -332,7 +333,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     let changes = Diff.changes(from: selected, to: result)
                     // The menu line may show the words; the log file must not.
                     self.finish("\(changes.count)곳 고쳤습니다 (\(elapsed)초): \(Diff.summary(changes))",
-                                logAs: "\(changes.count)곳 고쳤습니다 (\(elapsed)초)", happy: true)
+                                logAs: "\(changes.count)곳 고쳤습니다 (\(elapsed)초)", badge: "\(changes.count)곳 고쳤습니다")
                 }
             } catch {
                 Clipboard.restore(saved, ifUnchangedSince: copiedCount)
@@ -343,19 +344,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    /// Success: hide the spinner quietly. The details are in the menu and the history window.
-    /// After a correction the dog smiles for a moment.
-    private func finish(_ message: String, logAs logMessage: String? = nil, happy: Bool = false) {
+    /// Success: the dog smiles for a moment with a short line (`badge`), in the menu bar and
+    /// next to the text. The details are in the menu and the history window.
+    private func finish(_ message: String, logAs logMessage: String? = nil, badge: String? = nil) {
         setStatus(message, log: false)
         Log.info("status: \(logMessage ?? message)")
-        if happy { flashIcon(.happy, for: 1.5) } else { setIcon(.idle) }
-        hud.hide()
+        if let badge {
+            flashIcon(.happy, for: 1.5)
+            hud.finish(badge)
+        } else {
+            setIcon(.idle)
+            hud.hide()
+        }
     }
 
-    /// Failure: say why next to the pointer, since nothing changed in the document.
+    /// Failure: say why next to the text, since nothing changed in the document.
     private func fail(_ message: String) {
         setStatus(message)
-        hud.show(message, style: .failure)
+        hud.fail(message, placement: settings.hudPlacement, app: NSWorkspace.shared.frontmostApplication)
         NSSound.beep()
         flashIcon(.error, for: 3)
     }

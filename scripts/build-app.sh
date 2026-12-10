@@ -25,8 +25,9 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$bin_path/Spellcheck" "$app/Contents/MacOS/Spellcheck"
 cp Resources/Info.plist "$app/Contents/Info.plist"
 cp Resources/instructions.txt "$app/Contents/Resources/instructions.txt"
-# The menu bar icon faces (scripts/make-menubar-icon.swift).
-cp Resources/MenuBar/*.png "$app/Contents/Resources/"
+# The menu bar icon faces (scripts/make-menubar-icon.swift) and the correction badge's dog
+# (scripts/make-hud-mascot.swift).
+cp Resources/MenuBar/*.png Resources/HUD/*.png "$app/Contents/Resources/"
 
 # The icon is an Icon Composer file; actool (full Xcode) turns it into Assets.car
 # for macOS 26+ and AppIcon.icns for older systems.

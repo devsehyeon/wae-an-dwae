@@ -35,6 +35,11 @@ final class AppSettings: ObservableObject {
 
     @Published private(set) var launchAtLogin: Bool
 
+    /// Where the dog shows up while a correction runs.
+    @Published var hudPlacement: HUDPlacement {
+        didSet { store?.set(hudPlacement.rawValue, forKey: Keys.hudPlacement) }
+    }
+
     /// Bumped whenever an API key is saved or removed, so views re-read it.
     @Published private(set) var keyRevision = 0
 
@@ -54,6 +59,7 @@ final class AppSettings: ObservableObject {
         static let compatibleBaseURL = "compatibleBaseURL"
         static let onboardingDone = "onboardingDone"
         static let keepHistory = "keepHistory"
+        static let hudPlacement = "hudPlacement"
     }
 
     private init() {
@@ -78,11 +84,12 @@ final class AppSettings: ObservableObject {
         hotKey = HotKeySetting.load()
         keepHistory = defaults.object(forKey: Keys.keepHistory) as? Bool ?? true
         launchAtLogin = SMAppService.mainApp.status == .enabled
+        hudPlacement = defaults.string(forKey: Keys.hudPlacement).flatMap(HUDPlacement.init(rawValue:)) ?? .selection
     }
 
     /// Settings that live only in memory, for previews and the snapshot command.
     init(preview provider: ProviderKind, keys: [ProviderKind: String] = [:], baseURL: String = "",
-         models: [String: String] = [:], hotKey: HotKeySetting = .default) {
+         models: [String: String] = [:], hotKey: HotKeySetting = .default, hudPlacement: HUDPlacement = .selection) {
         store = nil
         self.provider = provider
         self.models = models
@@ -91,6 +98,7 @@ final class AppSettings: ObservableObject {
         self.hotKey = hotKey
         keepHistory = true
         launchAtLogin = false
+        self.hudPlacement = hudPlacement
         previewKeys = keys
     }
 
