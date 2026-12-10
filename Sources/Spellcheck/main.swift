@@ -14,6 +14,8 @@ MainActor.assumeIsolated {
             fputs("스냅샷을 저장하지 못했습니다. \(error.localizedDescription)\n", stderr)
             exit(1)
         }
+    } else if OldBundleName.moveIfNeeded() {
+        exit(0)
     } else {
         let app = NSApplication.shared
         let delegate = AppDelegate()

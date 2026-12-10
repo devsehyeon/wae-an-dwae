@@ -79,7 +79,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Shown while one of the app's windows is open. Also gives the windows ⌘C/⌘V/⌘A/⌘W.
     private func installMainMenu() {
         let main = NSMenu()
-        let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "외않되"
+        let name = appName
 
         let appItem = NSMenuItem()
         let appMenu = NSMenu()
@@ -188,21 +188,50 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         WindowController.shared.showHistory(select: sender.representedObject as? History.Entry.ID)
     }
 
-    private enum IconState { case idle, working, error }
+    private enum IconState { case idle, working, happy, error }
+    private var iconTimer: Timer?
+    private var iconFrame = 0
+    /// Counts icon changes, so a delayed return to idle skips an icon set after it.
+    private var iconChanges = 0
 
     private func setIcon(_ state: IconState) {
-        let symbol: String
+        iconTimer?.invalidate()
+        iconTimer = nil
+        iconChanges += 1
+        guard let button = statusItem.button else { return }
+        button.title = ""
         switch state {
-        case .idle: symbol = "text.badge.checkmark"
-        case .working: symbol = "ellipsis.circle"
-        case .error: symbol = "exclamationmark.triangle"
+        case .idle: button.image = MenuBarIcon.image()
+        case .happy: button.image = MenuBarIcon.image(face: .happy, description: "고침")
+        case .error: button.image = MenuBarIcon.image(alert: true, description: "오류")
+        case .working:
+            let frames = MenuBarIcon.workingFrames
+            if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+                button.image = frames[frames.count / 4]
+                return
+            }
+            iconFrame = 0
+            button.image = frames[0]
+            let timer = Timer(timeInterval: MenuBarIcon.frameInterval, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.iconFrame = (self.iconFrame + 1) % frames.count
+                    self.statusItem.button?.image = frames[self.iconFrame]
+                }
+            }
+            // Common modes: keep moving while the menu is open.
+            RunLoop.main.add(timer, forMode: .common)
+            iconTimer = timer
         }
-        if let image = NSImage(systemSymbolName: symbol, accessibilityDescription: "외않되") {
-            image.isTemplate = true
-            statusItem.button?.image = image
-            statusItem.button?.title = ""
-        } else {
-            statusItem.button?.title = "맞"
+    }
+
+    /// Shows a state for a moment, then goes back to idle unless something else came first.
+    private func flashIcon(_ state: IconState, for seconds: TimeInterval) {
+        setIcon(state)
+        let change = iconChanges
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
+            guard let self, self.iconChanges == change else { return }
+            self.setIcon(.idle)
         }
     }
 
@@ -284,7 +313,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
                 if result == selected {
                     Clipboard.restore(saved, ifUnchangedSince: copiedCount)
-                    self.finish("고칠 곳이 없었습니다 (\(elapsed)초)")
+                    self.finish("고칠 곳이 없었습니다 (\(elapsed)초)", happy: true)
                     return
                 }
                 History.shared.add(original: selected, corrected: result,
@@ -303,7 +332,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     let changes = Diff.changes(from: selected, to: result)
                     // The menu line may show the words; the log file must not.
                     self.finish("\(changes.count)곳 고쳤습니다 (\(elapsed)초): \(Diff.summary(changes))",
-                                logAs: "\(changes.count)곳 고쳤습니다 (\(elapsed)초)")
+                                logAs: "\(changes.count)곳 고쳤습니다 (\(elapsed)초)", happy: true)
                 }
             } catch {
                 Clipboard.restore(saved, ifUnchangedSince: copiedCount)
@@ -315,10 +344,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     /// Success: hide the spinner quietly. The details are in the menu and the history window.
-    private func finish(_ message: String, logAs logMessage: String? = nil) {
+    /// After a correction the dog smiles for a moment.
+    private func finish(_ message: String, logAs logMessage: String? = nil, happy: Bool = false) {
         setStatus(message, log: false)
         Log.info("status: \(logMessage ?? message)")
-        setIcon(.idle)
+        if happy { flashIcon(.happy, for: 1.5) } else { setIcon(.idle) }
         hud.hide()
     }
 
@@ -327,11 +357,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         setStatus(message)
         hud.show(message, style: .failure)
         NSSound.beep()
-        setIcon(.error)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
-            guard let self, !self.isWorking else { return }
-            self.setIcon(.idle)
-        }
+        flashIcon(.error, for: 3)
     }
 
     static func needsSettings(_ error: Error) -> Bool {

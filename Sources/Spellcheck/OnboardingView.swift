@@ -31,7 +31,7 @@ struct OnboardingView: View {
                 Image(systemName: "text.badge.checkmark")
                     .font(.system(size: 18, weight: .medium))
                     .foregroundStyle(Color.accentColor)
-                Text("외않되 시작하기")
+                Text("\(appName) 시작하기")
                     .font(.headline)
                 Spacer()
                 Text("\(step.rawValue + 1) / \(Step.allCases.count)")
@@ -80,7 +80,7 @@ struct OnboardingView: View {
                 Button("시스템 설정 열기", action: openAccessibility)
                     .controlSize(.large)
                     .padding(.top, 6)
-                Text("목록에서 외않되를 켜고 이 창으로 돌아오세요.")
+                Text("목록에서 \(appName)을 켜고 이 창으로 돌아오세요.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }

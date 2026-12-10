@@ -134,7 +134,7 @@ final class ChatGPTAccount: ObservableObject {
             // The user declined plan usage before and is now turning it on.
             if !previous.planEnabled { query.append(("prompt", "consent")) }
         } else {
-            query.append(("agent_name_hint", ChatGPTAuth.appName))
+            query.append(("agent_name_hint", appName))
         }
         NSWorkspace.shared.open(ChatGPTAuth.authorizeURL(query))
 
@@ -293,11 +293,6 @@ enum ChatGPTAuth {
         "invalid_grant", "invalid_refresh_token", "token_expired",
         "refresh_token_expired", "refresh_token_invalidated", "refresh_token_reused",
     ]
-
-    /// The app's name as the user sees it, sent once at registration.
-    static var appName: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "외않되"
-    }
 
     /// A stable identifier for this Mac's installation, created before the first sign-in.
     static var hostID: String {
@@ -607,10 +602,10 @@ final class LoopbackServer: @unchecked Sendable {
             for item in components?.queryItems ?? [] { params[item.name] = item.value ?? "" }
             let succeeded = params["code"] != nil
             let message = succeeded
-                ? "ChatGPT 연결이 끝났습니다. 이 탭을 닫고 외않되로 돌아가세요."
-                : "ChatGPT 연결이 완료되지 않았습니다. 외않되에서 다시 시도해 주세요."
+                ? "ChatGPT 연결이 끝났습니다. 이 탭을 닫고 \(appName)으로 돌아가세요."
+                : "ChatGPT 연결이 완료되지 않았습니다. \(appName)에서 다시 시도해 주세요."
             let html = """
-            <!doctype html><html lang="ko"><meta charset="utf-8"><title>외않되</title>
+            <!doctype html><html lang="ko"><meta charset="utf-8"><title>\(appName)</title>
             <body style="font: 15px -apple-system, sans-serif; display: grid; place-items: center; height: 90vh; color: #1d1d1f">
             <p>\(message)</p></body></html>
             """

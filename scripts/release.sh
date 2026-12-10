@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Builds the download for GitHub Releases: 외않되.app signed with a Developer ID,
-# notarized by Apple, with the ticket stapled, zipped as build/wae-an-dwae-<version>.zip
-# and again as build/wae-an-dwae.zip, the name install.sh downloads from the latest release.
+# Builds the download for GitHub Releases: 오타댕.app signed with a Developer ID,
+# notarized by Apple, with the ticket stapled, zipped as build/otadaeng-<version>.zip
+# and again as build/otadaeng.zip, the name install.sh downloads from the latest release.
 # A notarized app opens without a Gatekeeper warning, and because the signature stays
 # the same across versions, macOS keeps the Accessibility permission after updates.
 # It also writes build/appcast.xml, the update feed the app's Sparkle reads from the
@@ -19,7 +19,8 @@
 #      It asks for an Apple ID with an app-specific password and the team ID, or for an
 #      App Store Connect API key.
 #   3. The Sparkle key that signs updates, in the keychain under the account "wae-an-dwae"
-#      (.build/artifacts/sparkle/Sparkle/bin/generate_keys --account wae-an-dwae).
+#      (.build/artifacts/sparkle/Sparkle/bin/generate_keys --account wae-an-dwae). The
+#      account keeps the app's first name, 외않되; only the keychain sees it.
 #      Its public half is SUPublicEDKey in Info.plist. Back it up: without it, apps already
 #      installed can't take updates (generate_keys --account wae-an-dwae -x <file>).
 #
@@ -29,7 +30,7 @@
 #                   keychain (it must be unlocked: security unlock-keychain <file>)
 #   NOTARY_PROFILE  notarytool keychain profile; default: spellcheck-notary
 #   NOTARY_KEYCHAIN keychain file that holds that profile; default: the login keychain
-#   GITHUB_REPO     owner/name the release goes to; default: devsehyeon/wae-an-dwae
+#   GITHUB_REPO     owner/name the release goes to; default: devsehyeon/otadaeng
 #   NOTARIZE=0      sign and zip without notarizing, to try the steps; the zip's and the
 #                   feed's names then end in -unnotarized so they aren't uploaded by mistake
 set -euo pipefail
@@ -43,18 +44,21 @@ if [[ -z "$identity" ]]; then
 fi
 profile=${NOTARY_PROFILE:-spellcheck-notary}
 notary_auth=(--keychain-profile "$profile" ${NOTARY_KEYCHAIN:+--keychain "$NOTARY_KEYCHAIN"})
-repo=${GITHUB_REPO:-devsehyeon/wae-an-dwae}
+repo=${GITHUB_REPO:-devsehyeon/otadaeng}
 plist() { /usr/libexec/PlistBuddy -c "Print :$1" Resources/Info.plist; }
 version=$(plist CFBundleShortVersionString)
 build=$(plist CFBundleVersion)
-app=build/외않되.app
+name=$(plist CFBundleName)
+app="build/$name.app"
+slug=otadaeng
+sparkle_account=wae-an-dwae
 sparkle_bin=.build/artifacts/sparkle/Sparkle/bin
 
 RELEASE=1 SIGN_IDENTITY="$identity" scripts/build-app.sh
 codesign --verify --strict --verbose=2 "$app"
 
 if [[ "$notarize" == 1 ]]; then
-  zip=build/wae-an-dwae-$version.zip
+  zip=build/$slug-$version.zip
   feed=build/appcast.xml
   rm -f "$zip"
   ditto -c -k --keepParent "$app" "$zip"
@@ -72,7 +76,7 @@ if [[ "$notarize" == 1 ]]; then
   spctl --assess --type execute --verbose=2 "$app"
   rm "$zip"
 else
-  zip=build/wae-an-dwae-$version-unnotarized.zip
+  zip=build/$slug-$version-unnotarized.zip
   feed=build/appcast-unnotarized.xml
   rm -f "$zip"
 fi
@@ -81,12 +85,12 @@ ditto -c -k --keepParent "$app" "$zip"
 
 # The update feed: one item for this version, signed with the Sparkle key. Sparkle only
 # needs the newest version, and every release carries its own appcast.xml.
-signature=$("$sparkle_bin/sign_update" --account wae-an-dwae "$zip")
+signature=$("$sparkle_bin/sign_update" --account "$sparkle_account" "$zip")
 cat > "$feed" <<XML
 <?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
   <channel>
-    <title>외않되</title>
+    <title>$name</title>
     <item>
       <title>$version</title>
       <pubDate>$(LC_ALL=C date -u "+%a, %d %b %Y %H:%M:%S +0000")</pubDate>
@@ -94,7 +98,7 @@ cat > "$feed" <<XML
       <sparkle:shortVersionString>$version</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>$(plist LSMinimumSystemVersion)</sparkle:minimumSystemVersion>
       <sparkle:fullReleaseNotesLink>https://github.com/$repo/releases/tag/v$version</sparkle:fullReleaseNotesLink>
-      <enclosure url="https://github.com/$repo/releases/download/v$version/wae-an-dwae-$version.zip"
+      <enclosure url="https://github.com/$repo/releases/download/v$version/$slug-$version.zip"
                  type="application/octet-stream" $signature/>
     </item>
   </channel>
@@ -105,9 +109,9 @@ shasum -a 256 "$zip"
 echo "release: $zip"
 echo "feed:    $feed"
 if [[ "$notarize" == 1 ]]; then
-  # The same zip under a name without the version, so .../releases/latest/download/wae-an-dwae.zip
+  # The same zip under a name without the version, so .../releases/latest/download/otadaeng.zip
   # always points at the newest one (install.sh).
-  latest=build/wae-an-dwae.zip
+  latest=build/$slug.zip
   cp "$zip" "$latest"
   echo "publish: gh release create v$version $zip $latest $feed --repo $repo --title $version --notes-file <notes>"
 fi

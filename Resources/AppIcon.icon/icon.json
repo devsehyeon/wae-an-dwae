@@ -1,21 +1,21 @@
 {
   "fill" : {
-    "solid" : "srgb:0.98039,0.98039,0.97255,1.00000"
+    "solid" : "srgb:1.00000,1.00000,1.00000,1.00000"
   },
   "groups" : [
     {
       "layers" : [
         {
           "glass" : false,
-          "image-name" : "circle.png",
-          "name" : "circle"
+          "image-name" : "mascot.png",
+          "name" : "mascot"
         }
       ],
       "shadow" : {
         "kind" : "neutral",
-        "opacity" : 0.25
+        "opacity" : 0.3
       },
-      "specular" : true,
+      "specular" : false,
       "translucency" : {
         "enabled" : false,
         "value" : 0
@@ -25,13 +25,13 @@
       "layers" : [
         {
           "glass" : false,
-          "image-name" : "syllable.png",
-          "name" : "syllable"
+          "image-name" : "background.png",
+          "name" : "graph paper"
         }
       ],
       "shadow" : {
-        "kind" : "neutral",
-        "opacity" : 0.2
+        "kind" : "none",
+        "opacity" : 0
       },
       "specular" : false,
       "translucency" : {

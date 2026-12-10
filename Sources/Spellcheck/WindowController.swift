@@ -28,7 +28,7 @@ final class WindowController {
 
     func showOnboarding() {
         if onboardingWindow == nil {
-            let window = makeWindow(title: "외않되 시작하기", size: OnboardingView.contentSize) {
+            let window = makeWindow(title: "\(appName) 시작하기", size: OnboardingView.contentSize) {
                 OnboardingView(
                     settings: .shared,
                     account: .shared,

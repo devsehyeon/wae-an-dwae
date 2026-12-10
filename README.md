@@ -1,6 +1,8 @@
-# 외않되
+<img src="docs/images/icon.png" width="128" alt="오타댕 앱 아이콘: 모눈종이 위에서 초록 연필을 끌어안은 크림색 강아지">
 
-**어디서든 단축키로 맞춤법 고치기.** 이름은 틀려도 글은 바르게 고칩니다.
+# 오타댕
+
+**어디서든 단축키로 맞춤법 고치기.** 연필을 든 강아지가 오타를 물어 갑니다.
 
 어느 앱에서든 글을 선택하고 단축키를 누르면 맞춤법과 띄어쓰기를 고쳐 그 자리에 다시 넣어 주는 macOS 메뉴 막대 앱(맞춤법 검사기)입니다. 교정은 직접 연결한 AI(ChatGPT 계정, OpenAI·Claude API 키, 또는 내 Mac에서 돌리는 모델)가 합니다.
 
@@ -14,14 +16,16 @@
 터미널에 이 한 줄을 붙여 넣습니다.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/devsehyeon/wae-an-dwae/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/devsehyeon/otadaeng/main/install.sh | bash
 ```
 
 최신 버전을 내려받아 이 프로젝트의 서명과 Apple 공증을 확인하고, 응용 프로그램 폴더에 넣은 뒤 엽니다. 첫 실행 안내가 손쉬운 사용 권한과 AI 연결을 차례로 도와줍니다.
 
-터미널을 쓰지 않으려면 [최신 버전](https://github.com/devsehyeon/wae-an-dwae/releases/latest)에서 `wae-an-dwae.zip`을 내려받아 압축을 풀고, `외않되.app`을 응용 프로그램 폴더로 옮겨 여세요.
+터미널을 쓰지 않으려면 [최신 버전](https://github.com/devsehyeon/otadaeng/releases/latest)에서 `otadaeng.zip`을 내려받아 압축을 풀고, `오타댕.app`을 응용 프로그램 폴더로 옮겨 여세요.
 
 macOS 14 이상에서 동작하고, Apple Silicon과 Intel Mac을 모두 지원합니다. 새 버전이 나오면 앱이 알려 주고, 누르면 설치합니다.
+
+0.1.1까지는 이름이 외않되였습니다. 외않되에서 업데이트하면 새 버전이 처음 열릴 때 `외않되.app`을 `오타댕.app`으로 바꿔 다시 엽니다. 설치 명령을 다시 실행해도 외않되를 지우고 오타댕을 넣습니다. 어느 쪽이든 설정과 기록은 그대로 남습니다.
 
 ### AI 에이전트에게 설치를 맡길 때
 
@@ -29,7 +33,7 @@ Claude Code나 Codex 같은 에이전트에게 이 저장소 주소를 주고 "�
 
 - 소스에서 빌드하지 말고, 위의 설치 명령을 실행합니다. 사용자가 직접 빌드를 원할 때만 [직접 빌드하기](#직접-빌드하기)를 따릅니다.
 - 설치가 끝나면 사용자에게 아래 두 가지를 직접 하라고 알려 줍니다. macOS가 앱이나 스크립트가 대신 하지 못하게 막아 두었습니다.
-  1. **손쉬운 사용 권한 켜기:** 첫 실행 안내의 버튼을 누르면 시스템 설정이 열립니다. 목록에서 외않되를 켭니다.
+  1. **손쉬운 사용 권한 켜기:** 첫 실행 안내의 버튼을 누르면 시스템 설정이 열립니다. 목록에서 오타댕을 켭니다.
   2. **AI 연결:** 안내 창에서 ChatGPT 로그인, OpenAI·Claude API 키, OpenAI 호환 서버 중 하나를 고릅니다. 연결 방법은 [AI 연결](#ai-연결)에 있습니다.
 - 그다음 아무 앱에서 글을 선택하고 <kbd>⇧</kbd><kbd>⌘</kbd><kbd>S</kbd>를 누르면 고친 글이 그 자리에 들어갑니다.
 
@@ -93,10 +97,10 @@ OpenAI 호환 서버는 Gemini, OpenRouter, Ollama, LM Studio를 바로 고를 �
 - Xcode 26 이상. 앱 아이콘을 Icon Composer 파일에서 만들 때 Xcode의 `actool`이 필요합니다. Command Line Tools만 있으면 아이콘 없이 빌드됩니다.
 
 ```bash
-git clone https://github.com/devsehyeon/wae-an-dwae.git
-cd wae-an-dwae
+git clone https://github.com/devsehyeon/otadaeng.git
+cd otadaeng
 scripts/build-app.sh
-open build/외않되.app
+open build/오타댕.app
 ```
 
 빌드 스크립트는 키체인에 있는 첫 번째 "Apple Development" 인증서로 앱에 서명하고, 인증서가 없으면 ad-hoc 서명을 합니다. 다른 인증서를 쓰려면 `SIGN_IDENTITY`를 지정하세요.
@@ -119,10 +123,11 @@ swift test
 | 하고 싶은 일 | 방법 |
 | --- | --- |
 | 모든 화면을 PNG로 확인 | `swift run Spellcheck --snapshot <폴더>`. 예시 데이터로 라이트·다크 모드 화면을 그립니다. 메뉴 막대 아이콘, 단축키, 키체인, 네트워크는 쓰지 않습니다. |
-| README 그림 다시 만들기 | `scripts/build-app.sh` 후 `build/외않되.app/Contents/MacOS/Spellcheck --snapshot <폴더>`. 앱 번들 안에서 실행해야 진짜 앱 아이콘이 나옵니다. `window-*.png`가 창 전체 그림입니다. |
+| README 그림 다시 만들기 | `scripts/build-app.sh` 후 `build/오타댕.app/Contents/MacOS/Spellcheck --snapshot <폴더>`. 앱 번들 안에서 실행해야 진짜 앱 아이콘이 나옵니다. `window-*.png`가 창 전체 그림입니다. |
 | 교정 품질 재기 | `OPENAI_API_KEY=... python3 eval/quiz.py <모델>`. [eval/cases.py](eval/cases.py)의 문제로 지시문을 채점합니다. `INSTRUCTIONS=<파일>`로 다른 지시문과 비교할 수 있습니다. |
-| 앱 아이콘 다시 그리기 | `swift scripts/make-icon.swift`. `Resources/AppIcon.icon`의 레이어를 새로 그립니다. |
-| 배포판 만들기 | `scripts/release.sh`. Apple Silicon과 Intel 겸용으로 빌드해 Developer ID로 서명하고 Apple 공증을 받아, `build/wae-an-dwae-<버전>.zip`, 설치 스크립트가 받는 `build/wae-an-dwae.zip`, 업데이트 정보 `build/appcast.xml`을 만듭니다. 처음 한 번 필요한 인증서와 키는 스크립트 맨 위에 적어 두었습니다. |
+| 앱 아이콘 다시 그리기 | `swift scripts/make-icon.swift`. `Resources/mascot.png`(배경을 뺀 강아지 그림)와 모눈종이로 `Resources/AppIcon.icon`의 레이어를 새로 그립니다. |
+| 메뉴 막대 아이콘 다시 그리기 | `swift scripts/make-menubar-icon.swift`. `Resources/mascot.png`의 선에서 머리만 남겨 `Resources/MenuBar`의 1x·2x 이미지를 새로 그립니다. |
+| 배포판 만들기 | `scripts/release.sh`. Apple Silicon과 Intel 겸용으로 빌드해 Developer ID로 서명하고 Apple 공증을 받아, `build/otadaeng-<버전>.zip`, 설치 스크립트가 받는 `build/otadaeng.zip`, 업데이트 정보 `build/appcast.xml`을 만듭니다. 처음 한 번 필요한 인증서와 키는 스크립트 맨 위에 적어 두었습니다. |
 
 윈도우판은 아직 없습니다. 만들어 보고 싶다면 이슈로 알려 주세요. 교정 지시문과 평가 문제는 운영체제와 상관없이 그대로 쓸 수 있습니다.
 

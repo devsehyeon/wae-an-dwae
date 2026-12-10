@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>ko</string>
 	<key>CFBundleDisplayName</key>
-	<string>외않되</string>
+	<string>오타댕</string>
 	<key>CFBundleExecutable</key>
 	<string>Spellcheck</string>
 	<key>CFBundleIconFile</key>
@@ -19,13 +19,13 @@
 		<string>ko</string>
 	</array>
 	<key>CFBundleName</key>
-	<string>외않되</string>
+	<string>오타댕</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.1.1</string>
+	<string>0.2.0</string>
 	<key>CFBundleVersion</key>
-	<string>2</string>
+	<string>3</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>14.0</string>
 	<key>LSUIElement</key>
@@ -38,7 +38,7 @@
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>SUFeedURL</key>
-	<string>https://github.com/devsehyeon/wae-an-dwae/releases/latest/download/appcast.xml</string>
+	<string>https://github.com/devsehyeon/otadaeng/releases/latest/download/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>1RWoE6LZqWtZu9dth5dsdTeUmMC4QLVsuqMMUNsPteM=</string>
 </dict>

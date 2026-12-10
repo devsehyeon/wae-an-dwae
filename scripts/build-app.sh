@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds build/외않되.app and signs it.
+# Builds build/<CFBundleName>.app (build/오타댕.app) and signs it.
 # Signs with the first "Apple Development" identity so macOS keeps the
 # Accessibility permission across rebuilds; set SIGN_IDENTITY to override,
 # or SIGN_IDENTITY=- for an ad-hoc signature. SIGN_KEYCHAIN names a keychain file
@@ -19,12 +19,14 @@ fi
 swift build "${build_options[@]}"
 bin_path=$(swift build "${build_options[@]}" --show-bin-path)
 
-app=build/외않되.app
+app="build/$(/usr/libexec/PlistBuddy -c "Print :CFBundleName" Resources/Info.plist).app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$bin_path/Spellcheck" "$app/Contents/MacOS/Spellcheck"
 cp Resources/Info.plist "$app/Contents/Info.plist"
 cp Resources/instructions.txt "$app/Contents/Resources/instructions.txt"
+# The menu bar icon faces (scripts/make-menubar-icon.swift).
+cp Resources/MenuBar/*.png "$app/Contents/Resources/"
 
 # The icon is an Icon Composer file; actool (full Xcode) turns it into Assets.car
 # for macOS 26+ and AppIcon.icns for older systems.

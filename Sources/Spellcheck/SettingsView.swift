@@ -309,7 +309,7 @@ struct SettingsSidebar: View {
                 HStack(spacing: 10) {
                     AppIconBadge(size: 26, ready: ready)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("외않되")
+                        Text(appName)
                         Text(ready ? "교정 준비됨" : "설정이 필요합니다")
                             .font(.subheadline)
                             .foregroundStyle(ready ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.orange))

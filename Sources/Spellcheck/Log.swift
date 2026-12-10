@@ -14,6 +14,11 @@ enum Log {
         return f
     }()
 
+    /// Waits until every line logged so far is written, for a process about to exit.
+    static func flush() {
+        queue.sync {}
+    }
+
     static func info(_ message: String) {
         let line = "\(formatter.string(from: Date())) \(message)\n"
         queue.async {
